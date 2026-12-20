@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<title>مهامي</title>
+<style>
+  :root { --bg:#f4f6fa; --card:#fff; --text:#1c2333; --muted:#7a8499; --accent:#1f6feb; --danger:#d1344b; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#10131a; --card:#1a1f2b; --text:#e8ecf4; --muted:#8a93a7; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+         background:var(--bg); color:var(--text); min-height:100vh;
+         padding: env(safe-area-inset-top) 16px 32px; }
+  header { padding: 28px 4px 16px; }
+  h1 { margin:0; font-size:28px; }
+  #count { color:var(--muted); margin-top:4px; font-size:14px; }
+  form { display:flex; gap:8px; margin-bottom:16px; }
+  input[type=text] { flex:1; padding:14px; font-size:16px; border:1px solid transparent;
+         border-radius:12px; background:var(--card); color:var(--text); outline:none; }
+  input[type=text]:focus { border-color:var(--accent); }
+  button { font-family:inherit; }
+  .add { padding:0 20px; font-size:16px; border:0; border-radius:12px;
+         background:var(--accent); color:#fff; }
+  ul { list-style:none; margin:0; padding:0; }
+  li { display:flex; align-items:center; gap:12px; background:var(--card);
+       padding:14px; border-radius:12px; margin-bottom:8px; }
+  li input { width:22px; height:22px; accent-color:var(--accent); }
+  li span { flex:1; font-size:16px; word-break:break-word; }
+  li.done span { text-decoration:line-through; color:var(--muted); }
+  .del { border:0; background:none; color:var(--danger); font-size:22px; padding:4px 8px; }
+  .empty { text-align:center; color:var(--muted); margin-top:48px; }
+  .clear { display:block; margin:16px auto 0; border:0; background:none;
+           color:var(--muted); font-size:14px; text-decoration:underline; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>مهامي</h1>
+    <div id="count"></div>
+  </header>
+
+  <form id="form">
+    <input type="text" id="input" placeholder="اكتب مهمة جديدة..." autocomplete="off">
+    <button class="add" type="submit">إضافة</button>
+  </form>
+
+  <ul id="list"></ul>
+  <div id="empty" class="empty">ما في مهام، أضف أول وحدة</div>
+  <button class="clear" id="clear" hidden>حذف المنجَز</button>
+
+<script>
+  var KEY = "my-tasks-v1";
+  var tasks = [];
+
+  try { tasks = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { tasks = []; }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) {}
+  }
+
+  function render() {
+    var list = document.getElementById("list");
+    list.innerHTML = "";
+    tasks.forEach(function (t, i) {
+      var li = document.createElement("li");
+      if (t.done) li.className = "done";
+
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = t.done;
+      cb.onchange = function () { t.done = cb.checked; save(); render(); };
+
+      var span = document.createElement("span");
+      span.textContent = t.text;
+
+      var del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "×";
+      del.onclick = function () { tasks.splice(i, 1); save(); render(); };
+
+      li.appendChild(cb); li.appendChild(span); li.appendChild(del);
+      list.appendChild(li);
+    });
+
+    var left = tasks.filter(function (t) { return !t.done; }).length;
+    document.getElementById("count").textContent =
+      tasks.length ? "باقي " + left + " من " + tasks.length : "";
+    document.getElementById("empty").hidden = tasks.length > 0;
+    document.getElementById("clear").hidden = !tasks.some(function (t) { return t.done; });
+  }
+
+  document.getElementById("form").onsubmit = function (e) {
+    e.preventDefault();
+    var input = document.getElementById("input");
+    var text = input.value.trim();
+    if (!text) return;
+    tasks.unshift({ text: text, done: false });
+    input.value = "";
+    save(); render();
+  };
+
+  document.getElementById("clear").onclick = function () {
+    tasks = tasks.filter(function (t) { return !t.done; });
+    save(); render();
+  };
+
+  render();
+</script>
+</body>
+</html>
